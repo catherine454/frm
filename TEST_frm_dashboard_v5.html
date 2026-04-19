@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRM — Clinician Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-font-smoothing:antialiased; }
+
+:root {
+  --bg: #f7f6f4;
+  --bg2: #efede9;
+  --bg3: #e6e3de;
+  --white: #ffffff;
+  --border: rgba(0,0,0,0.08);
+  --border-mid: rgba(0,0,0,0.13);
+  --border-strong: rgba(0,0,0,0.22);
+  --text: #181614;
+  --text2: #4a4744;
+  --text3: #8a8784;
+  --text4: #b0ada8;
+  --concern: #7a2e1e;
+  --concern-bg: rgba(122,46,30,0.06);
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
+
+body { background: var(--bg); font-family: var(--sans); color: var(--text); min-height: 100vh; font-size: 13px; }
+
+/* NAV */
+.nav {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 36px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nav-logo { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.28em; text-transform: uppercase; color: var(--text); }
+.nav-center { display: flex; gap: 0; border: 1px solid var(--border-mid); border-radius: 4px; overflow: hidden; }
+.time-btn { font-family: var(--mono); font-size: 9px; font-weight: 300; letter-spacing: 0.1em; padding: 5px 12px; background: transparent; border: none; cursor: pointer; color: var(--text3); transition: all 0.15s; border-right: 1px solid var(--border); }
+.time-btn:last-child { border-right: none; }
+.time-btn.active { background: var(--text); color: var(--white); }
+.nav-right { display: flex; align-items: center; gap: 12px; }
+.nav-dr { font-family: var(--mono); font-size: 10px; font-weight: 300; color: var(--text3); letter-spacing: 0.06em; }
+.nav-av { width: 24px; height: 24px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border-mid); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 8px; color: var(--text2); }
+
+/* MAIN */
+.main { max-width: 1080px; margin: 0 auto; padding: 28px 36px 80px; }
+
+/* CASELOAD HEADER */
+.caseload-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+.caseload-title { font-family: var(--mono); font-size: 10px; font-weight: 400; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text3); }
+.caseload-count { font-family: var(--mono); font-size: 10px; font-weight: 300; color: var(--text4); letter-spacing: 0.06em; }
+
+/* PATIENT ROWS */
+.patient-row {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  overflow: hidden;
+}
+.patient-row:hover { border-color: var(--border-mid); }
+.patient-row.concern { border-left: 3px solid var(--concern); background: var(--white); }
+.patient-row.watch { border-left: 3px solid var(--border-strong); }
+.patient-row.open { border-color: var(--border-strong); cursor: default; }
+
+.row-main {
+  display: grid;
+  grid-template-columns: 220px 80px 120px 1fr 100px 18px;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 0 16px;
+  cursor: pointer;
+}
+
+/* name block */
+.name-block { display: flex; flex-direction: column; gap: 2px; }
+.pt-name { font-weight: 400; font-size: 13px; color: var(--text); letter-spacing: -0.01em; }
+.pt-name.concern { font-weight: 600; color: var(--concern); }
+.pt-name.watch { font-weight: 500; }
+.pt-days { font-family: var(--mono); font-size: 9px; font-weight: 300; color: var(--text3); letter-spacing: 0.06em; }
+.pt-days.concern { color: var(--concern); opacity: 0.8; }
+
+/* tide */
+.tide { display: flex; gap: 2px; align-items: flex-end; height: 18px; }
+.tbar { width: 7px; border-radius: 1px; min-height: 2px; }
+.tbar.hi { background: var(--text); }
+.tbar.mid { background: var(--border-strong); }
+.tbar.lo { background: var(--bg3); }
+
+/* step */
+.pt-step { font-family: var(--mono); font-size: 9px; font-weight: 300; color: var(--text3); letter-spacing: 0.06em; }
+.pt-step.concern { color: var(--concern); font-weight: 400; }
+
+/* insight */
+.pt-insight { font-size: 11px; font-weight: 300; color: var(--text2); line-height: 1.45; }
+.pt-insight b { font-weight: 500; color: var(--text); }
+.pt-insight .flag { color: var(--concern); font-weight: 500; }
+
+/* status */
+.pt-status { font-family: var(--mono); font-size: 9px; font-weight: 300; color: var(--text4); text-align: right; letter-spacing: 0.06em; }
+.pt-status.concern { color: var(--concern); font-weight: 400; }
+
+.chev { font-size: 10px; color: var(--text4); transition: transform 0.25s; user-select: none; }
+.chev.open { transform: rotate(90deg); }
+
+/* DETAIL */
+.row-detail { max-height: 0; overflow: hidden; transition: max-height 0.55s ease; border-top: 0 solid var(--border); }
+.row-detail.open { max-height: 2400px; border-top-width: 1px; }
+.detail-wrap { padding: 24px 20px 28px; background: var(--bg); }
+
+/* detail header */
+.detail-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.detail-name { font-size: 18px; font-weight: 300; color: var(--text); }
+.detail-meta { font-family: var(--mono); font-size: 9px; font-weight: 300; color: var(--text3); margin-top: 3px; letter-spacing: 0.06em; }
+.close-btn { font-family: var(--mono); font-size: 9px; font-weight: 300; color: var(--text3); cursor: pointer; padding: 5px 12px; border: 1px solid var(--border-mid); border-radius: 20px; letter-spacing: 0.06em; background: var(--white); transition: all 0.2s; }
+.close-btn:hover { border-color: var(--border-strong); color: var(--text); }
+
+/* section label */
+.sec-label { font-family: var(--mono); font-size: 8px; font-weight: 400; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
+/* grids */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.gfull { margin-bottom: 10px; }
+
+/* cards */
+.card { background: var(--white); border: 1px solid var(--border); border-radius: 4px; padding: 14px 16px; }
+.card.flagged { border-left: 2px solid var(--concern); }
+.card-label { font-family: var(--mono); font-size: 8px; font-weight: 400; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+.card-body { font-size: 11px; font-weight: 300; color: var(--text2); line-height: 1.75; }
+.card-body b { font-weight: 500; color: var(--text); }
+.card-body .flag { color: var(--concern); font-weight: 500; }
+
+/* treatment plan */
+.tp-block { margin-bottom: 10px; }
+.tp-label { font-family: var(--mono); font-size: 7px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text4); margin-bottom: 5px; }
+.tp-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.pill { font-family: var(--mono); font-size: 9px; font-weight: 300; border-radius: 20px; padding: 3px 9px; letter-spacing: 0.04em; white-space: nowrap; }
+.pill-core { color: var(--text); border: 1px solid var(--border-mid); background: var(--bg2); }
+.pill-on { color: var(--text); border: 1px solid var(--text); background: transparent; }
+.pill-off { color: var(--text4); border: 1px solid var(--border); background: transparent; }
+
+/* mediators */
+.med-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.med-title { font-size: 14px; font-weight: 300; color: var(--text); }
+.med-sub { font-family: var(--mono); font-size: 9px; font-weight: 300; color: var(--text3); }
+.view-tog { display: flex; border: 1px solid var(--border-mid); border-radius: 3px; overflow: hidden; }
+.tog-btn { font-family: var(--mono); font-size: 9px; font-weight: 300; color: var(--text3); padding: 4px 10px; cursor: pointer; border-right: 1px solid var(--border-mid); letter-spacing: 0.06em; background: var(--white); transition: all 0.15s; }
+.tog-btn:last-child { border-right: none; }
+.tog-btn.active { background: var(--text); color: var(--white); }
+
+.med-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.med-card { background: var(--white); border: 1px solid var(--border); border-radius: 4px; padding: 14px 16px; }
+.med-card.full { grid-column: 1 / -1; }
+.mc-label { font-family: var(--mono); font-size: 8px; font-weight: 400; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+.mc-body { font-size: 11px; font-weight: 300; color: var(--text2); line-height: 1.7; margin-bottom: 10px; }
+.mc-body b { font-weight: 500; color: var(--text); }
+
+/* sparkline */
+.spark-wrap { height: 36px; margin-top: 4px; }
+.spark-wrap svg { width: 100%; height: 100%; }
+
+/* context map */
+.ctx-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ctx-name { font-size: 10px; font-weight: 300; color: var(--text2); min-width: 130px; }
+.ctx-track { flex: 1; height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.ctx-fill { height: 100%; border-radius: 2px; background: var(--text); width: 0; transition: width 1.2s ease; }
+.ctx-fill.high { background: var(--concern); }
+.ctx-pct { font-family: var(--mono); font-size: 9px; color: var(--text3); min-width: 26px; text-align: right; }
+
+/* silence */
+.sil-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.sil-day { font-family: var(--mono); font-size: 9px; color: var(--text3); min-width: 28px; }
+.sil-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.sil-dot.logged { background: var(--text); }
+.sil-dot.partial { background: var(--text3); }
+.sil-dot.missed { background: var(--bg3); border: 1px solid var(--border-mid); }
+.sil-text { font-size: 10px; font-weight: 300; color: var(--text2); }
+.sil-text.flag { color: var(--concern); }
+
+/* language */
+.lang-row { display: flex; gap: 8px; margin-bottom: 5px; align-items: flex-start; }
+.lang-wk { font-family: var(--mono); font-size: 8px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); min-width: 40px; padding-top: 3px; }
+.lang-words { display: flex; flex-wrap: wrap; gap: 3px; }
+.lang-w { font-family: var(--mono); font-size: 9px; font-weight: 300; padding: 2px 7px; border-radius: 20px; border: 1px solid var(--border); color: var(--text3); }
+.lang-w.shift { border-color: var(--border-strong); color: var(--text); background: var(--bg2); }
+.lang-arrow { font-size: 9px; color: var(--text3); margin: 3px 0 3px 48px; }
+
+/* asks */
+.ask-item { font-size: 10px; font-weight: 300; color: var(--text2); padding: 5px 9px; background: var(--bg2); border-radius: 3px; border-left: 2px solid var(--border-strong); margin-bottom: 3px; line-height: 1.5; }
+.ask-item.early { border-left-color: var(--concern); }
+
+/* disclaimer */
+.disclaimer { font-family: var(--mono); font-size: 9px; font-weight: 300; color: var(--text4); line-height: 1.6; padding: 10px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: 3px; letter-spacing: 0.02em; }
+
+/* pattern review */
+.pattern-section { margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-logo">FRM</div>
+  <div class="nav-center">
+    <button class="time-btn active" onclick="setTime(this,'Last week')">Last week</button>
+    <button class="time-btn" onclick="setTime(this,'Last 30 days')">Last 30 days</button>
+    <button class="time-btn" onclick="setTime(this,'Since discharge')">Since discharge</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-dr">Dr. Sarah Chen</div>
+    <div class="nav-av">SC</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="caseload-header">
+    <div class="caseload-title">Your patients</div>
+    <div class="caseload-count" id="timeLabel">Last week · 10 patients</div>
+  </div>
+  <div id="patientList"></div>
+</div>
+
+<script>
+function setTime(btn, label) {
+  document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('timeLabel').textContent = label + ' · 10 patients';
+}
+
+const patients = [
+  {
+    name: 'James T.', days: 12, level: 'concern',
+    tide: ['lo','lo','lo','mid','lo','lo','lo'],
+    step: 'Day 12 · Post-discharge',
+    insight: '<span class="flag">3 days no entries.</span> Ask questions stopped before meals did. Day 12 is the highest-risk window.',
+    status: 'Needs attention',
+    detail: {
+      meta: 'Day 12 · Post-discharge · Flag: silence has a shape',
+      brief: '<span class="flag">James has not logged in 3 days.</span> The silence did not arrive without warning. In the 48 hours before it, every entry was anxious, every context was alone, and his Ask questions stopped entirely — he had been asking daily until Tuesday. The gap is not random. <b>The pattern before the silence is the signal.</b> At day 12 this is the highest-risk window. Consider contact before the next scheduled session.',
+      modulesOn: ['Clinical context','Nutritional progress'],
+      modulesOff: ['Getting dressed','What my body did today','Media triggers','Cycle context','Support person'],
+      contextMap: [
+        {label:'Alone',pct:94,high:true},
+        {label:'With others',pct:40,high:false},
+        {label:'Before rest',pct:88,high:true},
+        {label:'Before activity',pct:35,high:false},
+      ],
+      contextNote: 'James has eaten with someone else <b>once in 12 days.</b> Isolation is the dominant context.',
+      silenceShape: [
+        {day:'Mon',dot:'partial',text:'Anxious · alone',flag:false},
+        {day:'Tue',dot:'logged',text:'Anxious · alone · asks stopped',flag:false},
+        {day:'Wed',dot:'missed',text:'— no entry —',flag:true},
+        {day:'Thu',dot:'missed',text:'— no entry —',flag:true},
+        {day:'Fri',dot:'missed',text:'— no entry —',flag:true},
+        {day:'Sat',dot:'partial',text:'Numb · alone',flag:false},
+        {day:'Sun',dot:'missed',text:'— no entry —',flag:true},
+      ],
+      silNote: 'Ask questions stopped <b>before meals did.</b> The withdrawal happened in stages.',
+      mediators: [
+        {name:'Eating-related anxiety', dir:'↑', note:'Elevated and rising. Distress is clustering before and after meals in every logged entry.', spark:[30,45,55,65,72,80,78], concern:true},
+        {name:'Cognitive restraint', dir:'↑', note:'Restriction-adjacent questions appeared in 3 of 4 Ask entries before the silence. Pattern is clear.', spark:[40,42,50,58,65,68,70], concern:true},
+        {name:'Interoceptive awareness', dir:'→', note:'Too few entries this week to read direction. Prior weeks showed very low body-naming specificity.', spark:[20,22,20,18,22,20,null], concern:false},
+        {name:'Self-compassion', dir:'↓', note:'Self-critical language in the last logged entries. "I ruined it" appeared twice.', spark:[35,30,28,25,22,20,18], concern:true},
+        {name:'Emotion differentiation', dir:'→', note:'Vocabulary remains narrow: anxious, numb, wrong. Two words across seven entries.', spark:[15,15,18,15,16,15,null], concern:false},
+      ],
+      asks:[
+        {text:'What happens to my body when I skip meals?',early:true},
+        {text:'Is nausea after eating normal?',early:true},
+        {text:'Why do I not feel hungry?',early:true},
+      ]
+    }
+  },
+  {
+    name: 'Diane K.', days: 19, level: 'watch',
+    tide: ['lo','mid','hi','hi','hi','lo','hi'],
+    step: 'Day 19 · Post-discharge',
+    insight: 'Earliest stage in cohort. <b>Two missed days early in week — pattern improving.</b> Questions are grounded.',
+    status: 'Watch',
+    detail: {
+      meta: 'Day 19 · Post-discharge · 2 prescribed modules · Earliest stage',
+      brief: 'Diane is 19 days out. <b>The first 30 days are the highest-risk window</b> and she is in it. Two missed days early in the week, but the pattern improved as the week went on. Her Ask questions are genuinely curious rather than restriction-adjacent, which at day 19 is notable. <b>She is asking what her body is doing, not how to make it smaller.</b> Build slowly. Core modules only for now.',
+      modulesOn: ['Clinical context','Nutritional progress'],
+      modulesOff: ['Getting dressed','What my body did today','Media triggers','Cycle context','Support person','Weekly summary'],
+      contextMap: [
+        {label:'Alone + anxious',pct:80,high:true},
+        {label:'Alone + okay',pct:48,high:false},
+        {label:'With others',pct:30,high:false},
+        {label:'Before rest',pct:70,high:true},
+      ],
+      contextNote: 'Alone and anxious is the dominant combination at <b>day 19.</b> Expected. Watch for whether it shifts.',
+      silenceShape: [
+        {day:'Mon',dot:'missed',text:'— no entry —',flag:true},
+        {day:'Tue',dot:'missed',text:'— no entry —',flag:true},
+        {day:'Wed',dot:'partial',text:'Anxious · alone',flag:false},
+        {day:'Thu',dot:'logged',text:'Okay · with family',flag:false},
+        {day:'Fri',dot:'logged',text:'Okay · curious',flag:false},
+        {day:'Sat',dot:'logged',text:'Tired · resting',flag:false},
+        {day:'Sun',dot:'logged',text:'Okay · home',flag:false},
+      ],
+      silNote: 'Two early misses, then <b>consistent logging.</b> Direction within the week matters.',
+      mediators: [
+        {name:'Eating-related anxiety', dir:'↓', note:'Anxiety is present but trending slightly down across the week as logging became more consistent.', spark:[82,80,78,75,72,70,68], concern:false},
+        {name:'Cognitive restraint', dir:'↓', note:'No restriction-adjacent questions this week. Ask entries are curiosity-focused.', spark:[60,58,55,50,48,45,42], concern:false},
+        {name:'Interoceptive awareness', dir:'↑', note:'Early signs: she is naming where she feels things. Small but real.', spark:[15,18,20,22,25,28,30], concern:false},
+        {name:'Self-compassion', dir:'→', note:'Neutral tone. No strong self-criticism, but also no self-kindness yet. Early days.', spark:[30,30,32,30,32,33,34], concern:false},
+        {name:'Emotion differentiation', dir:'↑', note:'"Is it normal" and "what is" questions are expanding vocabulary. 3 distinct feeling words this week.', spark:[12,14,16,18,20,22,25], concern:false},
+      ],
+      asks:[
+        {text:'What is glycogen?',early:false},
+        {text:'Why does my stomach hurt after breakfast?',early:false},
+        {text:'Is it okay to feel full?',early:false},
+      ]
+    }
+  },
+  {
+    name: 'Sarah M.', days: 47, level: 'ok',
+    tide: ['hi','hi','mid','hi','hi','lo','hi'],
+    step: 'Day 47 · IOP step-down',
+    insight: 'Anxiety tracks with <b>being alone,</b> not with eating. Questions shifting toward curiosity.',
+    status: 'Logged today',
+    detail: {
+      meta: 'Day 47 · IOP step-down · 3 prescribed modules',
+      brief: 'Sarah logged consistently this week. <b>The pattern worth noting is contextual</b> — anxiety is not distributed evenly across her entries. It spikes when she is alone and resting, and drops when she has something to do next. This is not about food. <b>It is about what happens in the quiet.</b> Her Ask questions have shifted noticeably over four weeks — early questions were restriction-adjacent, this week\'s questions are about cortisol and energy. That is movement.',
+      modulesOn: ['Clinical context','Getting dressed','Nutritional progress'],
+      modulesOff: ['What my body did today','Media triggers','Cycle context','Support person'],
+      contextMap: [
+        {label:'Alone + resting',pct:91,high:true},
+        {label:'Alone + active',pct:58,high:false},
+        {label:'With others',pct:28,high:false},
+        {label:'At work',pct:22,high:false},
+      ],
+      contextNote: 'Anxiety when alone and resting is <b>4× higher</b> than when with others. The illness lives in the quiet.',
+      silenceShape: [
+        {day:'Mon',dot:'logged',text:'Anxious · alone · restless',flag:false},
+        {day:'Tue',dot:'logged',text:'Okay · at work',flag:false},
+        {day:'Wed',dot:'logged',text:'Calm · with friend',flag:false},
+        {day:'Thu',dot:'logged',text:'Anxious · alone · evening',flag:false},
+        {day:'Fri',dot:'logged',text:'Okay · active',flag:false},
+        {day:'Sat',dot:'logged',text:'Curious · rested',flag:false},
+        {day:'Sun',dot:'partial',text:'Tired · home',flag:false},
+      ],
+      silNote: 'Consistent week. <b>No silence.</b> Evening alone entries remain the hardest.',
+      mediators: [
+        {name:'Eating-related anxiety', dir:'↓', note:'Trending down over 5 weeks. Still elevated in solo-evening contexts but the overall arc is clear.', spark:[88,82,74,68,62,58,54], concern:false},
+        {name:'Cognitive restraint', dir:'↓', note:'Restriction-adjacent questions have almost disappeared. She is asking what food does, not how to eat less.', spark:[70,65,58,50,42,35,28], concern:false},
+        {name:'Interoceptive awareness', dir:'↑', note:'Body map selections spreading to new areas. Biological responses being read more fully — less abandonment midway.', spark:[20,25,30,35,42,48,55], concern:false},
+        {name:'Self-compassion', dir:'↑', note:'Self-critical language has dropped from 60% to 18% over six weeks. Curious, neutral phrasing is emerging.', spark:[15,20,28,35,42,50,58], concern:false},
+        {name:'Emotion differentiation', dir:'↑', note:'Started with two words: anxious and tired. Now uses seven distinct feeling words. Calm appeared for the first time in week four.', spark:[10,12,18,25,32,40,48], concern:false},
+      ],
+      asks:[
+        {text:'What does cortisol do to appetite?',early:false},
+        {text:'Why do I feel better after eating protein?',early:false},
+        {text:'What is my body doing when I feel restless?',early:false},
+      ]
+    }
+  },
+  {
+    name: 'Clara H.', days: 34, level: 'ok',
+    tide: ['mid','hi','hi','lo','hi','mid','hi'],
+    step: 'Day 34 · Post-discharge',
+    insight: 'Tired is dominant — <b>consistent with day 34 of nutritional recovery.</b> Not a flag. Expected biology.',
+    status: 'Logged today',
+    detail: {
+      meta: 'Day 34 · Post-discharge · 2 prescribed modules',
+      brief: 'Clara\'s dominant feeling is tired, which at day 34 is <b>not a clinical concern — it is expected biology.</b> The body at this stage is redirecting energy to rebuilding. Fatigue is a sign of repair, not regression. Her Ask questions reflect this — she is asking what her body is doing, not trying to restrict it. <b>The tiredness has curiosity in it, not despair.</b> Consider adding Getting Dressed at the next session.',
+      modulesOn: ['Clinical context','Nutritional progress'],
+      modulesOff: ['Getting dressed','What my body did today','Media triggers','Cycle context'],
+      contextMap: [
+        {label:'Tired + resting',pct:72,high:false},
+        {label:'Tired + active',pct:44,high:false},
+        {label:'Okay + with others',pct:38,high:false},
+        {label:'Anxious + alone',pct:52,high:false},
+      ],
+      contextNote: 'Fatigue is present across all contexts but <b>does not spike before eating.</b> Recovery fatigue, not illness fatigue.',
+      silenceShape: [
+        {day:'Mon',dot:'logged',text:'Tired · resting',flag:false},
+        {day:'Tue',dot:'logged',text:'Tired · better later',flag:false},
+        {day:'Wed',dot:'logged',text:'Okay · with family',flag:false},
+        {day:'Thu',dot:'partial',text:'Tired · low energy',flag:false},
+        {day:'Fri',dot:'logged',text:'Better · walked',flag:false},
+        {day:'Sat',dot:'logged',text:'Tired · okay',flag:false},
+        {day:'Sun',dot:'logged',text:'Hungry after · okay',flag:false},
+      ],
+      silNote: 'Consistent engagement. <b>Language gaining texture</b> — "okay" and "better" appearing alongside tired.',
+      mediators: [
+        {name:'Eating-related anxiety', dir:'→', note:'Stable, not rising. Anxiety is not spiking before meals — that distinction matters at this stage.', spark:[60,65,58,62,58,56,55], concern:false},
+        {name:'Cognitive restraint', dir:'↓', note:'Restriction-adjacent language minimal this week. Questions are about digestion and energy.', spark:[50,48,44,40,38,36,34], concern:false},
+        {name:'Interoceptive awareness', dir:'↑', note:'Naming hunger after meals is new. Small step.', spark:[18,20,22,25,28,30,33], concern:false},
+        {name:'Self-compassion', dir:'→', note:'Neutral. Not self-critical, not warm. Language is flat but not punitive.', spark:[28,30,28,32,30,32,31], concern:false},
+        {name:'Emotion differentiation', dir:'↑', note:'Tired is still dominant but okay, better, and hungry after have appeared. Vocabulary slowly widening.', spark:[14,15,17,18,20,22,24], concern:false},
+      ],
+      asks:[
+        {text:'Is it normal to feel this tired?',early:false},
+        {text:'What is my body doing while I sleep?',early:false},
+        {text:'Why do some foods make me feel worse?',early:false},
+      ]
+    }
+  },
+  {
+    name: 'Tom B.', days: 62, level: 'watch',
+    tide: ['hi','mid','hi','hi','mid','hi','hi'],
+    step: 'Day 62 · Post-discharge',
+    insight: 'Intrusive thought log used <b>4× this week</b> — up from 1. Media monitor flagged twice. Worth noting.',
+    status: 'Watch',
+    detail: {
+      meta: 'Day 62 · Post-discharge · 4 prescribed modules',
+      brief: 'Tom\'s intrusive thought log activity tripled this week. <b>That is not a failure — it means he is using the tool instead of sitting with the thoughts.</b> The thoughts themselves are not visible to the clinician, but frequency and timing are. They cluster in the evening after social events. Media monitor flagged two items the same day his thought log spiked. <b>There is a social trigger pattern worth exploring in session.</b>',
+      modulesOn: ['Clinical context','Getting dressed','Media triggers','Intrusive thought jotter'],
+      modulesOff: ['Nutritional progress','What my body did today','Cycle context','Support person'],
+      contextMap: [
+        {label:'Post-social',pct:78,high:true},
+        {label:'Evening alone',pct:82,high:true},
+        {label:'Morning',pct:34,high:false},
+        {label:'Midday',pct:28,high:false},
+      ],
+      contextNote: '<b>Evening and post-social</b> are when the illness is loudest for Tom. Morning entries are almost always calm.',
+      silenceShape: [
+        {day:'Mon',dot:'logged',text:'Calm · morning',flag:false},
+        {day:'Tue',dot:'logged',text:'Okay · at work',flag:false},
+        {day:'Wed',dot:'logged',text:'Tight · post-social',flag:false},
+        {day:'Thu',dot:'partial',text:'Anxious · evening',flag:false},
+        {day:'Fri',dot:'logged',text:'Thought log used · evening',flag:false},
+        {day:'Sat',dot:'logged',text:'Thought log used · post-social',flag:false},
+        {day:'Sun',dot:'logged',text:'Okay · morning',flag:false},
+      ],
+      silNote: '"Used the tool" appeared in Getting Dressed this week. <b>He knows he is using it.</b>',
+      mediators: [
+        {name:'Eating-related anxiety', dir:'↑', note:'Dipped then rose this week. Not a trend yet but worth watching alongside the thought log spike.', spark:[70,62,55,52,58,65,68], concern:false},
+        {name:'Cognitive restraint', dir:'→', note:'Stable. No new restriction language. The social triggers seem distinct from food restriction patterns.', spark:[45,44,42,43,44,43,44], concern:false},
+        {name:'Interoceptive awareness', dir:'↑', note:'Getting Dressed entries this week included "tight" twice in the same sequence as three weeks ago before a difficult period.', spark:[30,34,38,40,38,42,44], concern:false},
+        {name:'Self-compassion', dir:'→', note:'Neutral. "Used the tool" is a self-aware note — that is different from self-compassion but it is movement.', spark:[28,30,30,32,30,32,34], concern:false},
+        {name:'Emotion differentiation', dir:'↑', note:'Post-social distress now named more specifically: tight, anxious, exposed. Previously would have been just "wrong."', spark:[22,25,28,30,32,35,38], concern:false},
+      ],
+      asks:[
+        {text:'What does adrenaline do to appetite?',early:false},
+        {text:'Why do I feel worse after looking at my phone?',early:false},
+      ]
+    }
+  },
+  {
+    name: 'Maya R.', days: 81, level: 'ok',
+    tide: ['hi','hi','hi','mid','hi','hi','hi'],
+    step: 'Day 81 · Post-discharge',
+    insight: 'Most consistent patient in cohort. <b>Calm now dominant.</b> Language shifted from fear to function over 80 days.',
+    status: 'Logged today',
+    detail: {
+      meta: 'Day 81 · Post-discharge · 6 prescribed modules',
+      brief: 'Maya is the clearest evidence of what FRM looks like when it is working. <b>Calm is now her dominant feeling</b> — it was absent from her first two weeks entirely. Getting Dressed words have moved from tight and uncomfortable to comfortable and fine. What My Body Did Today entries mention walking, good sleep, and hunger without distress. <b>The biological language she uses has become her own.</b>',
+      modulesOn: ['Clinical context','Getting dressed','What my body did today','Media triggers','Cycle context','Weekly summary'],
+      modulesOff: ['Nutritional progress','Support person'],
+      contextMap: [
+        {label:'With others',pct:68,high:false},
+        {label:'Alone',pct:44,high:false},
+        {label:'Calm + active',pct:72,high:false},
+        {label:'Anxious + alone',pct:18,high:false},
+      ],
+      contextNote: 'Calm and active is now the most common combination. <b>This is what recovery looks like in data.</b>',
+      silenceShape: [
+        {day:'Mon',dot:'logged',text:'Calm · walked',flag:false},
+        {day:'Tue',dot:'logged',text:'Good energy · with others',flag:false},
+        {day:'Wed',dot:'logged',text:'Hungry · comfortable',flag:false},
+        {day:'Thu',dot:'logged',text:'Calm · good sleep',flag:false},
+        {day:'Fri',dot:'logged',text:'Easy · with friends',flag:false},
+        {day:'Sat',dot:'logged',text:'Comfortable · active',flag:false},
+        {day:'Sun',dot:'logged',text:'Fine · rested',flag:false},
+      ],
+      silNote: 'Seven consecutive logged days. <b>No silence, no flags.</b> Maintenance mode.',
+      mediators: [
+        {name:'Eating-related anxiety', dir:'↓', note:'More than halved since week one. The arc is consistent and sustained.', spark:[85,78,62,44,32,24,18], concern:false},
+        {name:'Cognitive restraint', dir:'↓', note:'Restriction-adjacent questions gone. Last one was five weeks ago.', spark:[75,65,50,35,22,14,8], concern:false},
+        {name:'Interoceptive awareness', dir:'↑', note:'Body map selections spreading to new areas. Biological responses read more fully — less abandonment midway.', spark:[15,22,32,42,52,60,68], concern:false},
+        {name:'Self-compassion', dir:'↑', note:'Self-critical language dropped from 60% to 12%. Curious, neutral phrasing is now dominant.', spark:[10,18,28,38,48,58,68], concern:false},
+        {name:'Emotion differentiation', dir:'↑', note:'Seven distinct feeling words now. Calm appeared in week four. Comfortable, easy, fine, rested — these are new.', spark:[8,14,22,32,42,52,62], concern:false},
+      ],
+      asks:[
+        {text:'Why do I feel better after walking?',early:false},
+        {text:'What does steady energy feel like biologically?',early:false},
+        {text:'Is it normal to feel hungry at the same time each day?',early:false},
+      ]
+    }
+  },
+  {
+    name: 'Priya S.', days: 28, level: 'ok',
+    tide: ['mid','hi','hi','hi','mid','hi','hi'],
+    step: 'Day 28 · IOP step-down',
+    insight: 'Stable week. <b>Getting dressed entries improving.</b> Evening meals still the hardest context.',
+    status: 'Logged today',
+    detail: null
+  },
+  {
+    name: 'Lena F.', days: 55, level: 'ok',
+    tide: ['hi','hi','hi','hi','hi','hi','mid'],
+    step: 'Day 55 · Outpatient weekly',
+    insight: 'Consistent engagement. <b>Cycle context active — useful pattern this month.</b>',
+    status: 'Logged today',
+    detail: null
+  },
+  {
+    name: 'Anna C.', days: 41, level: 'ok',
+    tide: ['hi','mid','hi','hi','hi','mid','hi'],
+    step: 'Day 41 · Post-discharge',
+    insight: 'Ask questions this week: all body-function. <b>No restriction-adjacent language in 10 days.</b>',
+    status: 'Logged today',
+    detail: null
+  },
+  {
+    name: 'Ruth M.', days: 73, level: 'ok',
+    tide: ['hi','hi','hi','hi','mid','hi','hi'],
+    step: 'Day 73 · Outpatient weekly',
+    insight: 'Language shift sustained. <b>Calm is now her most-used word.</b> Approaching discharge planning window.',
+    status: 'Logged today',
+    detail: null
+  },
+];
+
+const tideH = { hi:'100%', mid:'55%', lo:'15%' };
+let openIdx = -1;
+
+function buildSparkline(data) {
+  const W = 100, H = 36;
+  const valid = data.filter(d => d !== null);
+  const min = Math.min(...valid) - 5;
+  const max = Math.max(...valid) + 5;
+  const xs = data.map((_, i) => (i / (data.length - 1)) * W);
+  const ys = data.map(d => d === null ? null : H - ((d - min) / (max - min)) * H);
+
+  let path = '';
+  let started = false;
+  ys.forEach((y, i) => {
+    if (y === null) { started = false; return; }
+    if (!started) { path += `M ${xs[i]},${y} `; started = true; }
+    else { path += `L ${xs[i]},${y} `; }
+  });
+
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+    <path d="${path}" fill="none" stroke="#1a1614" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function buildDetail(p, idx) {
+  const d = p.detail;
+  if (!d) return `<div style="padding:20px;font-family:var(--mono);font-size:11px;color:var(--text3);">Full detail view not yet available for this patient.</div>`;
+
+  const ctxHTML = d.contextMap.map((c,i) =>
+    `<div class="ctx-row">
+      <div class="ctx-name">${c.label}</div>
+      <div class="ctx-track"><div class="ctx-fill ${c.high?'high':''}" id="ctx_${idx}_${i}" data-w="${c.pct}%"></div></div>
+      <div class="ctx-pct">${c.pct}%</div>
+    </div>`).join('');
+
+  const silHTML = d.silenceShape.map(s =>
+    `<div class="sil-row">
+      <div class="sil-day">${s.day}</div>
+      <div class="sil-dot ${s.dot}"></div>
+      <div class="sil-text ${s.flag?'flag':''}">${s.text}</div>
+    </div>`).join('');
+
+  const onPills = d.modulesOn.map(m => `<span class="pill pill-on">${m}</span>`).join('');
+  const offPills = d.modulesOff.map(m => `<span class="pill pill-off">${m}</span>`).join('');
+
+  const medHTML = d.mediators.map((m,i) =>
+    `<div class="med-card ${i===4?'full':''}">
+      <div class="mc-label">${m.name} <span style="color:var(--text3);font-weight:300;margin-left:4px;">${m.dir}</span></div>
+      <div class="mc-body">${m.note}</div>
+      <div class="spark-wrap">${buildSparkline(m.spark)}</div>
+    </div>`).join('');
+
+  const asksHTML = d.asks.map(a =>
+    `<div class="ask-item ${a.early?'early':''}">${a.text}</div>`).join('');
+
+  return `
+    <div class="detail-top">
+      <div>
+        <div class="detail-name">${p.name}</div>
+        <div class="detail-meta">${d.meta}</div>
+      </div>
+      <div class="close-btn" onclick="closeDetail()">Close ✕</div>
+    </div>
+
+    <div class="g2">
+      <div class="card ${p.level==='concern'?'flagged':''}">
+        <div class="card-label">Clinical brief</div>
+        <div class="card-body">${d.brief}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Treatment plan</div>
+        <div class="tp-block">
+          <div class="tp-label">Core — always on</div>
+          <div class="tp-pills">
+            <span class="pill pill-core">Meal entry</span>
+            <span class="pill pill-core">Context capture</span>
+            <span class="pill pill-core">Ask FRM</span>
+            <span class="pill pill-core">Treatment context</span>
+          </div>
+        </div>
+        <div class="tp-block" style="margin-top:8px;">
+          <div class="tp-label">Prescribed</div>
+          <div class="tp-pills">${onPills}</div>
+        </div>
+        <div class="tp-block" style="margin-top:8px;">
+          <div class="tp-label">Not yet prescribed</div>
+          <div class="tp-pills">${offPills}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g3">
+      <div class="card">
+        <div class="card-label">Where distress concentrates</div>
+        ${ctxHTML}
+        <div style="font-size:10px;font-weight:300;color:var(--text3);margin-top:8px;line-height:1.6;">${d.contextNote}</div>
+      </div>
+      <div class="card" style="grid-column:2/4;">
+        <div class="card-label">The shape of this week</div>
+        ${silHTML}
+        <div style="font-size:10px;font-weight:300;color:var(--text3);margin-top:8px;line-height:1.6;">${d.silNote}</div>
+      </div>
+    </div>
+
+    <div class="gfull">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;">
+        <div>
+          <div style="font-size:14px;font-weight:300;color:var(--text);">Mediator trajectories</div>
+          <div style="font-family:var(--mono);font-size:9px;font-weight:300;color:var(--text3);margin-top:2px;">Passively derived · not self-reported · not diagnostic</div>
+        </div>
+        <div class="view-tog">
+          <div class="tog-btn active">Plain language</div>
+          <div class="tog-btn">Clinical view</div>
+        </div>
+      </div>
+      <div class="med-grid">${medHTML}</div>
+    </div>
+
+    <div class="gfull">
+      <div class="card">
+        <div class="card-label">Ask FRM — what this patient keeps asking about</div>
+        ${asksHTML}
+      </div>
+    </div>
+
+    <div class="disclaimer">All mediator trajectories are passively derived proxy estimates informed by validated scale frameworks. They are not clinical assessments and should not replace formal evaluation. Use to generate hypotheses for session — not diagnostic conclusions.</div>
+  `;
+}
+
+function buildRow(p, idx) {
+  const div = document.createElement('div');
+  div.className = `patient-row ${p.level}`;
+  div.id = `row${idx}`;
+
+  const tideHTML = p.tide.map(t => `<div class="tbar ${t}" style="height:3px;"></div>`).join('');
+
+  div.innerHTML = `
+    <div class="row-main" onclick="toggleRow(${idx})">
+      <div class="name-block">
+        <div class="pt-name ${p.level}">${p.name}</div>
+        <div class="pt-days ${p.level}">Day ${p.days} post-discharge</div>
+      </div>
+      <div class="tide" id="tide${idx}">${tideHTML}</div>
+      <div class="pt-step ${p.level==='concern'?'concern':''}">${p.step}</div>
+      <div class="pt-insight">${p.insight}</div>
+      <div class="pt-status ${p.level==='concern'?'concern':''}">${p.status}</div>
+      <div class="chev" id="chev${idx}">›</div>
+    </div>
+    <div class="row-detail" id="detail${idx}">
+      <div class="detail-wrap" id="detailwrap${idx}"></div>
+    </div>
+  `;
+
+  // animate tide bars
+  setTimeout(() => {
+    div.querySelectorAll('.tbar').forEach((b, i) => {
+      setTimeout(() => { b.style.height = tideH[p.tide[i]]; }, i * 60 + idx * 80);
+    });
+  }, 300);
+
+  return div;
+}
+
+function toggleRow(idx) {
+  const detail = document.getElementById(`detail${idx}`);
+  const chev = document.getElementById(`chev${idx}`);
+  const row = document.getElementById(`row${idx}`);
+
+  if (openIdx === idx) {
+    detail.classList.remove('open');
+    chev.classList.remove('open');
+    row.classList.remove('open');
+    openIdx = -1;
+    return;
+  }
+
+  if (openIdx >= 0) {
+    document.getElementById(`detail${openIdx}`).classList.remove('open');
+    document.getElementById(`chev${openIdx}`).classList.remove('open');
+    document.getElementById(`row${openIdx}`).classList.remove('open');
+  }
+
+  openIdx = idx;
+  const wrap = document.getElementById(`detailwrap${idx}`);
+  if (!wrap.innerHTML) wrap.innerHTML = buildDetail(patients[idx], idx);
+
+  detail.classList.add('open');
+  chev.classList.add('open');
+  row.classList.add('open');
+
+  setTimeout(() => row.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+
+  // animate context bars
+  setTimeout(() => {
+    document.querySelectorAll(`[id^="ctx_${idx}_"]`).forEach((b, i) => {
+      setTimeout(() => { b.style.width = b.getAttribute('data-w'); }, i * 120 + 200);
+    });
+  }, 400);
+}
+
+function closeDetail() {
+  if (openIdx < 0) return;
+  document.getElementById(`detail${openIdx}`).classList.remove('open');
+  document.getElementById(`chev${openIdx}`).classList.remove('open');
+  document.getElementById(`row${openIdx}`).classList.remove('open');
+  openIdx = -1;
+}
+
+// build list
+const list = document.getElementById('patientList');
+patients.forEach((p, i) => {
+  const row = buildRow(p, i);
+  row.style.opacity = '0';
+  row.style.transform = 'translateY(4px)';
+  list.appendChild(row);
+  setTimeout(() => {
+    row.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+    row.style.opacity = '1';
+    row.style.transform = 'translateY(0)';
+  }, i * 60 + 100);
+});
+</script>
+</body>
+</html>
